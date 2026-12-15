@@ -6,27 +6,34 @@ const connectDB = require('./config/db');
 const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
-
-// Connect Database
-connectDB();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// Health Check Route
+app.get('/', (req, res) => {
+  res.status(200).json({ status: 'ok', message: 'E-Commerce Management System API' });
+});
 
 // Routes
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 
-// 404 Handler for undefined routes
-app.use((req, res) => {
-  res.status(404).json({ message: 'API route not found' });
-});
+// 404 & Error Handling Middleware
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+  connectDB();
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

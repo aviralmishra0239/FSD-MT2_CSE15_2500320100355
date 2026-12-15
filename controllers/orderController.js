@@ -1,16 +1,12 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Cart = require('../models/Cart');
-
-const isBlank = (value) => typeof value !== 'string' || !value.trim();
-
-const isInvalidNumber = (value) =>
-  value === undefined || value === null || value === '' || Number.isNaN(Number(value));
+const { isBlank, isInvalidNumber, handleControllerError } = require('../utils/validators');
 
 // POST /api/orders - Place a new order
 exports.placeOrder = async (req, res) => {
   try {
-    const { userName, products } = req.body;
+    const { userName, products } = req.body || {};
 
     if (isBlank(userName) || !Array.isArray(products) || products.length === 0) {
       return res.status(400).json({ message: 'userName and a non-empty products array are required' });
@@ -74,10 +70,7 @@ exports.placeOrder = async (req, res) => {
 
     res.status(201).json(order);
   } catch (error) {
-    if (error.name === 'CastError' || error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid product ID format');
   }
 };
 
@@ -87,7 +80,7 @@ exports.getAllOrders = async (req, res) => {
     const orders = await Order.find().sort({ orderDate: -1 });
     res.status(200).json(orders);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error);
   }
 };
 
@@ -100,17 +93,14 @@ exports.getOrderById = async (req, res) => {
     }
     res.status(200).json(order);
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid order ID format' });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid order ID format');
   }
 };
 
 // PUT /api/orders/:id/status - Update order status
 exports.updateOrderStatus = async (req, res) => {
   try {
-    const { orderStatus } = req.body;
+    const { orderStatus } = req.body || {};
     const allowedStatuses = ['Shipped', 'Delivered'];
 
     if (!allowedStatuses.includes(orderStatus)) {
@@ -130,9 +120,6 @@ exports.updateOrderStatus = async (req, res) => {
     }
     res.status(200).json(order);
   } catch (error) {
-    if (error.name === 'CastError' || error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid order ID format');
   }
 };

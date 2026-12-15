@@ -1,14 +1,10 @@
 const Product = require('../models/Product');
-
-const isBlank = (value) => typeof value !== 'string' || !value.trim();
-
-const isInvalidNumber = (value) =>
-  value === undefined || value === null || value === '' || Number.isNaN(Number(value));
+const { isBlank, isInvalidNumber, handleControllerError } = require('../utils/validators');
 
 // POST /api/products - Add a new product
 exports.createProduct = async (req, res) => {
   try {
-    const { productName, category, price, stock, description } = req.body;
+    const { productName, category, price, stock, description } = req.body || {};
 
     if (isBlank(productName) || isBlank(category)) {
       return res.status(400).json({ message: 'productName and category are mandatory' });
@@ -30,7 +26,7 @@ exports.createProduct = async (req, res) => {
 
     res.status(201).json(product);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    handleControllerError(res, error);
   }
 };
 
@@ -40,7 +36,7 @@ exports.getAllProducts = async (req, res) => {
     const products = await Product.find();
     res.status(200).json(products);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error);
   }
 };
 
@@ -53,17 +49,14 @@ exports.getProductById = async (req, res) => {
     }
     res.status(200).json(product);
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid product ID format' });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid product ID format');
   }
 };
 
 // PUT /api/products/:id - Update product details
 exports.updateProduct = async (req, res) => {
   try {
-    const { productName, category, price, stock, description } = req.body;
+    const { productName, category, price, stock, description } = req.body || {};
     const updates = {};
 
     if (productName !== undefined) {
@@ -94,6 +87,10 @@ exports.updateProduct = async (req, res) => {
       updates.description = description;
     }
 
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'At least one valid field is required to update' });
+    }
+
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
       updates,
@@ -105,10 +102,7 @@ exports.updateProduct = async (req, res) => {
     }
     res.status(200).json(updatedProduct);
   } catch (error) {
-    if (error.name === 'CastError' || error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid product ID format');
   }
 };
 
@@ -121,9 +115,6 @@ exports.deleteProduct = async (req, res) => {
     }
     res.status(200).json({ message: 'Product deleted successfully' });
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid product ID format' });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid product ID format');
   }
 };

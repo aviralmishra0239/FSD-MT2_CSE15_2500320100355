@@ -1,15 +1,11 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
-
-const isBlank = (value) => typeof value !== 'string' || !value.trim();
-
-const isInvalidNumber = (value) =>
-  value === undefined || value === null || value === '' || Number.isNaN(Number(value));
+const { isBlank, isInvalidNumber, handleControllerError } = require('../utils/validators');
 
 // POST /api/cart - Add a product to cart
 exports.addToCart = async (req, res) => {
   try {
-    const { userName, productId, quantity } = req.body;
+    const { userName, productId, quantity } = req.body || {};
 
     if (isBlank(userName) || isBlank(productId) || isInvalidNumber(quantity)) {
       return res.status(400).json({ message: 'userName, productId, and quantity are required' });
@@ -50,10 +46,7 @@ exports.addToCart = async (req, res) => {
     });
     res.status(201).json(cartItem);
   } catch (error) {
-    if (error.name === 'CastError' || error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid product ID format');
   }
 };
 
@@ -63,14 +56,14 @@ exports.getUserCart = async (req, res) => {
     const cartItems = await Cart.find({ userName: req.params.userName.trim() }).populate('productId');
     res.status(200).json(cartItems);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error);
   }
 };
 
 // PUT /api/cart/:id - Update product quantity
 exports.updateCartQuantity = async (req, res) => {
   try {
-    const { quantity } = req.body;
+    const { quantity } = req.body || {};
     if (isInvalidNumber(quantity) || Number(quantity) <= 0) {
       return res.status(400).json({ message: 'Quantity must be greater than zero' });
     }
@@ -94,10 +87,7 @@ exports.updateCartQuantity = async (req, res) => {
     await cartItem.save();
     res.status(200).json(cartItem);
   } catch (error) {
-    if (error.name === 'CastError' || error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid cart item ID format');
   }
 };
 
@@ -110,9 +100,6 @@ exports.removeFromCart = async (req, res) => {
     }
     res.status(200).json({ message: 'Item removed from cart' });
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid cart item ID' });
-    }
-    res.status(500).json({ message: error.message });
+    handleControllerError(res, error, 'Invalid cart item ID');
   }
 };
